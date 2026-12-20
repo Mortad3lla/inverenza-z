@@ -1,0 +1,14 @@
+# Modello vero per i test automatici (test/Prove, parte 7). Il file NON è nel repository: si scarica da
+# https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF (licenza Apache 2.0) e si mette nella cartella modelli/.
+# I valori qui sotto sono stati calcolati da inverenza-z il 19/12/2026 (motore CPU di riferimento) e controllati a mano:
+# la frase "The capital of Italy is Rome. The capital of France is" deve continuare con " Paris".
+file Qwen3.5-0.8B-BF16.gguf
+url https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-BF16.gguf
+dimensione 1557660640
+sha256 1ca0d083937afb71f6d8b21b509e99ffa03d16a9d94ac949dbdd75240357d4de
+arch qwen35
+ids 760,6511,314,14898,369,21047,13,561,6511,314,9338,369
+atteso 11751
+prompt Qual è la capitale d'Italia? Rispondi in una frase.
+risposta Roma è la capitale d'Italia.
+top 11751:19.72948 6924:14.894178 31586:14.576373 1076:14.432766 1048:13.865887 248046:13.734207 524:13.660933 13:13.579017 279:13.552288 198:13.225337

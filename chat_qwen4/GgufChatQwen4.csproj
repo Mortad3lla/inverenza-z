@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>GgufChatQwen4</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>GgufChatQwen4</RootNamespace>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- file uguali in più programmi: una sola copia in ..\comune -->
+    <Compile Include="..\comune\AttCpu.cs" Link="AttCpu.cs" />
+    <Compile Include="..\comune\Dequant.cs" Link="Dequant.cs" />
+    <Compile Include="..\comune\Memoria.cs" Link="Memoria.cs" />
+    <Compile Include="..\comune\Tokenizer.cs" Link="Tokenizer.cs" />
+    <Compile Include="..\comune\Confronta.cs" Link="Confronta.cs" />
+    <Compile Include="..\comune\MatCpu.cs" Link="MatCpu.cs" />
+    <Compile Include="..\comune\MemoriaMac.cs" Link="MemoriaMac.cs" />
+    <Compile Include="..\comune\Prestazioni.cs" Link="Prestazioni.cs" />
+    <Compile Include="..\comune\Versione.cs" Link="Versione.cs" />
+    <Compile Include="..\comune\Opzioni.cs" Link="Opzioni.cs" />
+    <Compile Include="..\comune\LettoreGguf.cs" Link="LettoreGguf.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\comune\contratto\InverenzaZ.Contratto.csproj" />
+  </ItemGroup>
+
+</Project>
+

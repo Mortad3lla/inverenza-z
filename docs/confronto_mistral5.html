@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mistral 5 Flash: originale contro il nostro metodo</title>
+<style>
+:root { color-scheme: light; --bg: #f7f7f5; --panel: #ffffff; --fg: #191919; --muted: #666666; --line: #e3e3e0; --grid: #ececea; --axis: #9a9a96;
+        --s0: #257de0; --s1: #f47230; --orig: #a6a6a1; --tip: #ffffff; }
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --bg: #121212; --panel: #191919; --fg: #efefef; --muted: #9c9c9c; --line: #2c2c2c; --grid: #262626; --axis: #5a5a5a;
+          --s0: #338ced; --s1: #e76624; --orig: #6e6e69; --tip: #222222; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Segoe UI", Helvetica, Arial, sans-serif; }
+.pag { max-width: 1100px; margin: 0 auto; padding: 28px 20px 40px; display: flex; flex-direction: column; gap: 20px; }
+h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 30px; margin: 0; }
+.lead { margin: 0; font-size: 16px; line-height: 1.55; max-width: 62em; }
+.lead b { font-variant-numeric: tabular-nums; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+.card h2 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+.sub { margin: 0 0 12px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.leg { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.leg span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.graf { position: relative; }
+.graf svg { display: block; width: 100%; overflow: visible; }
+svg text { font-size: 12px; fill: var(--muted); }
+svg text.lab { fill: var(--fg); font-size: 13px; }
+.tip { position: absolute; pointer-events: none; background: var(--tip); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,.18);
+       border-radius: 8px; padding: 6px 10px; font-size: 12px; white-space: nowrap; z-index: 2; }
+.tip div { color: var(--muted); }
+.tab-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--muted); font-weight: 600; }
+tr.tot td { font-weight: 600; }
+details { font-size: 13px; color: var(--muted); line-height: 1.55; }
+summary { cursor: pointer; color: var(--fg); }
+.piede { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="pag">
+  <h1>Mistral 5 Flash (422B): quanto pesa col nostro metodo</h1>
+  <p class="lead" id="sintesi"></p>
+
+  <div class="card">
+    <h2>Peso totale del modello</h2>
+    <p class="sub">GB sul disco. Il nostro metodo è senza perdita (pesi identici bit per bit); i GGUF quantizzati arrotondano i pesi (con perdita).</p>
+    <div class="leg"><span><i class="sw" style="background:var(--orig)"></i>originale Mistral</span><span><i class="sw" style="background:var(--s0)"></i>nostro metodo (senza perdita)</span><span><i class="sw" style="background:var(--s1)"></i>GGUF quantizzati (con perdita)</span></div>
+    <div class="graf" id="b-tot"></div>
+  </div>
+
+  <div class="card">
+    <h2>Parte per parte: le scale si comprimono di più, i pesi FP4 quasi niente</h2>
+    <p class="sub">GB di ogni parte prima e dopo. Huffman per tensore come nel <code>.ggufz</code>, misurato su campioni dei file veri.</p>
+    <div class="leg"><span><i class="sw" style="background:var(--orig)"></i>originale</span><span><i class="sw" style="background:var(--s0)"></i>nostro metodo</span></div>
+    <div class="graf" id="b-parti"></div>
+  </div>
+
+  <div class="card">
+    <h2>Tutti i numeri</h2>
+    <div class="tab-wrap"><table>
+      <thead><tr><th>Parte</th><th>Originale (GB)</th><th>Bit ora</th><th>Bit col nostro metodo</th><th>Nostro metodo (GB)</th><th>Risparmio</th></tr></thead>
+      <tbody id="righe"></tbody>
+    </table></div>
+  </div>
+
+  <details>
+    <summary>Come è stato misurato</summary>
+    <p>Modello originale <code>mistralai/NemoChonk-Flash-422B-A24B-Preview</code>: MoE da 422 miliardi di parametri (24 attivi per token),
+      512 esperti (10 per token), attenzione GDP lineare e DSA sparsa, MTP e lettore di immagini, in 13 file safetensors da 258,26 GB.</p>
+    <p>Lette le intestazioni dei 13 file (tipo e dimensione di ogni tensore), poi scaricati campioni casuali: 208 tensori di scale (71,6 MB),
+      208 pezzi da 512 KB dei pesi FP4 (109,1 MB), 160 pezzi da 1 MB delle parti BF16. Su ogni campione Huffman per tensore, come nel
+      <code>.ggufz</code>: per il BF16 sugli esponenti (segno e mantissa restano 8 bit), per le scale E8M0 sui byte, per i pesi FP4 sui byte
+      (coppie di valori da 4 bit).</p>
+    <p>Le scale usano solo 63 valori su 256 e due valori (119 e 120) sono l'89%: per questo scendono da 8 a 1,79 bit. Nei pesi FP4 il segno è
+      casuale e i 3 bit di grandezza sono quasi uniformi (limite teorico 3,72 bit): si guadagna poco e decomprimerli rallenterebbe ogni lettura.
+      Nei GGUF quantizzati già pubblicati solo il lettore di immagini è BF16, quindi il nostro metodo toglierebbe circa 1,1 GB per file.</p>
+  </details>
+  <p class="piede">inverenza-z · misure del 18/12/2026 · solo dati, nessun motore nostro legge mistral5</p>
+</div>
+
+<script>
+const TOT = [
+  { nome: 'Originale', gb: 258.26, tipo: 'orig', nota: 'safetensors Mistral' },
+  { nome: 'Nostro (BF16 + scale)', gb: 236.08, tipo: 'nostro', nota: 'pesi FP4 lasciati così' },
+  { nome: 'Nostro (tutto)', gb: 222.37, tipo: 'nostro', nota: 'anche i pesi FP4' },
+  { nome: 'GGUF Q8_0-MXFP4', gb: 243, tipo: 'quant', nota: 'parti dense Q8_0' },
+  { nome: 'GGUF Q8_0-Q2_K', gb: 158, tipo: 'quant', nota: 'esperti Q2_K' },
+  { nome: 'GGUF IQ2_XXS-Q2_K', gb: 144, tipo: 'quant', nota: 'esperti IQ2_XXS e Q2_K' }
+];
+const PARTI = [
+  { nome: 'Pesi esperti MXFP4', o: 208.57, n: 194.86, bo: '4', bn: '3,74' },
+  { nome: 'Scale MXFP4 (E8M0)', o: 13.04, n: 2.92, bo: '8', bn: '1,79' },
+  { nome: 'Parti BF16', o: 36.65, n: 24.59, bo: '16', bn: '10,7' }
+];
+const RIGHE = [
+  ['Pesi esperti MXFP4', 208.57, '4', '3,74', 194.86],
+  ['Scale MXFP4 (E8M0)', 13.04, '8', '1,79', 2.92],
+  ['BF16 strati', 26.82, '16', '10,78', 18.07],
+  ['BF16 embedding e uscita', 5.94, '16', '10,61', 3.94],
+  ['BF16 lettore di immagini', 3.36, '16', '10,63', 2.23],
+  ['BF16 MTP', 0.53, '16', '10,64', 0.35]
+];
+const NS = 'http://www.w3.org/2000/svg';
+const it = (v, d = 2) => v.toFixed(d).replace('.', ',');
+const pct = (o, n) => '−' + it((1 - n / o) * 100, 1) + '%';
+const COL = { orig: 'var(--orig)', nostro: 'var(--s0)', quant: 'var(--s1)' };
+
+function el(tag, attr, padre, testo) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attr) e.setAttribute(k, attr[k]);
+  if (testo !== undefined) e.textContent = testo;
+  if (padre) padre.appendChild(e);
+  return e;
+}
+
+(() => {
+  const p = document.getElementById('sintesi');
+  const parti = ['L\'originale pesa ', ['258,26 GB'], '. Col nostro metodo, senza perdere niente, scende a ', ['222,37 GB'],
+    ' (−13,9%), oppure a ', ['236,08 GB'], ' (−8,6%) lasciando i pesi FP4 così come sono. Quasi tutto il peso sta negli esperti, già in MXFP4.'];
+  for (const x of parti) {
+    if (Array.isArray(x)) { const b = document.createElement('b'); b.textContent = x[0]; p.appendChild(b); }
+    else p.appendChild(document.createTextNode(x));
+  }
+})();
+
+function tooltip(box) {
+  let t = box.querySelector('.tip');
+  if (!t) { t = document.createElement('div'); t.className = 'tip'; t.hidden = true; box.appendChild(t); }
+  return t;
+}
+function mostra(box, tip, titolo, righe, ev) {
+  tip.replaceChildren();
+  const b = document.createElement('b'); b.textContent = titolo; tip.appendChild(b);
+  for (const r of righe) { const d = document.createElement('div'); d.textContent = r; tip.appendChild(d); }
+  tip.hidden = false;
+  const bb = box.getBoundingClientRect();
+  let x = ev.clientX - bb.left + 12; const y = ev.clientY - bb.top + 12;
+  if (x + tip.offsetWidth > bb.width) x = Math.max(0, ev.clientX - bb.left - tip.offsetWidth - 12);
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+function bersaglio(g, box, tip, W, h, titolo, righe) {
+  const r = el('rect', { x: 0, y: 0, width: W, height: h, fill: 'transparent' }, g);
+  r.addEventListener('pointermove', (ev) => mostra(box, tip, titolo, righe, ev));
+  r.addEventListener('pointerleave', () => { tip.hidden = true; });
+}
+
+function totali() {
+  const box = document.getElementById('b-tot'); box.replaceChildren();
+  const W = box.clientWidth || 600, riga = 36, m = { l: W < 500 ? 150 : 180, r: 110 }, H = riga * TOT.length + 30;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': 'Peso totale: originale, nostro metodo e GGUF quantizzati' }, box);
+  const X = (v) => m.l + (W - m.l - m.r) * v / 300;
+  for (let t = 0; t <= 300; t += 50) {
+    el('line', { x1: X(t), x2: X(t), y1: 0, y2: H - 24, stroke: 'var(--grid)' }, svg);
+    el('text', { x: X(t), y: H - 8, 'text-anchor': 'middle' }, svg, t + ' GB');
+  }
+  const tip = tooltip(box);
+  TOT.forEach((r, i) => {
+    const g = el('g', { transform: `translate(0,${i * riga})` }, svg);
+    el('text', { x: m.l - 8, y: riga / 2, dy: '0.35em', 'text-anchor': 'end' }, g, r.nome);
+    el('rect', { x: m.l, y: riga / 2 - 9, width: X(r.gb) - m.l, height: 18, rx: 4, fill: COL[r.tipo] }, g);
+    const s = r.tipo === 'orig' ? '' : '  ' + pct(258.26, r.gb);
+    el('text', { class: 'lab', x: X(r.gb) + 6, y: riga / 2, dy: '0.35em' }, g, it(r.gb, r.gb % 1 ? 2 : 0) + ' GB' + s);
+    bersaglio(g, box, tip, W, riga, r.nome, [it(r.gb, r.gb % 1 ? 2 : 0) + ' GB', r.nota,
+      r.tipo === 'quant' ? 'con perdita' : 'senza perdita']);
+  });
+  el('line', { x1: m.l, x2: m.l, y1: 0, y2: H - 24, stroke: 'var(--axis)' }, svg);
+}
+
+function parti() {
+  const box = document.getElementById('b-parti'); box.replaceChildren();
+  const W = box.clientWidth || 600, riga = 58, m = { l: W < 500 ? 130 : 160, r: 120 }, H = riga * PARTI.length + 30;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': 'GB per parte, originale contro nostro metodo' }, box);
+  const X = (v) => m.l + (W - m.l - m.r) * v / 225;
+  for (let t = 0; t <= 225; t += 25) {
+    if (t % 50 && W < 500) continue;
+    el('line', { x1: X(t), x2: X(t), y1: 0, y2: H - 24, stroke: 'var(--grid)' }, svg);
+    el('text', { x: X(t), y: H - 8, 'text-anchor': 'middle' }, svg, t + ' GB');
+  }
+  const tip = tooltip(box);
+  PARTI.forEach((r, i) => {
+    const g = el('g', { transform: `translate(0,${i * riga})` }, svg);
+    el('text', { x: m.l - 8, y: riga / 2, dy: '0.35em', 'text-anchor': 'end' }, g, r.nome);
+    const y0 = riga / 2 - 17;
+    el('rect', { x: m.l, y: y0, width: Math.max(2, X(r.o) - m.l), height: 16, rx: 4, fill: 'var(--orig)' }, g);
+    el('rect', { x: m.l, y: y0 + 18, width: Math.max(2, X(r.n) - m.l), height: 16, rx: 4, fill: 'var(--s0)' }, g);
+    el('text', { x: X(r.o) + 6, y: y0 + 8, dy: '0.35em' }, g, it(r.o) + ' GB');
+    el('text', { class: 'lab', x: X(r.n) + 6, y: y0 + 26, dy: '0.35em' }, g, it(r.n) + ' GB  ' + pct(r.o, r.n));
+    bersaglio(g, box, tip, W, riga, r.nome, ['Originale: ' + it(r.o) + ' GB (' + r.bo + ' bit)',
+      'Nostro metodo: ' + it(r.n) + ' GB (' + r.bn + ' bit)', 'Risparmio: ' + pct(r.o, r.n)]);
+  });
+  el('line', { x1: m.l, x2: m.l, y1: 0, y2: H - 24, stroke: 'var(--axis)' }, svg);
+}
+
+function tabella() {
+  const tb = document.getElementById('righe'); tb.replaceChildren();
+  const add = (cells, cls) => {
+    const tr = document.createElement('tr'); if (cls) tr.className = cls;
+    cells.forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+    tb.appendChild(tr);
+  };
+  for (const [n, o, bo, bn, c] of RIGHE) add([n, it(o), bo, bn, it(c), pct(o, c)]);
+  add(['Totale', '258,26', '', '', '222,37', '−13,9%'], 'tot');
+  add(['Totale senza comprimere i pesi FP4', '258,26', '', '', '236,08', '−8,6%']);
+}
+
+function disegna() { totali(); parti(); }
+tabella(); disegna();
+let attesa; window.addEventListener('resize', () => { clearTimeout(attesa); attesa = setTimeout(disegna, 120); });
+</script>
+</body>
+</html>

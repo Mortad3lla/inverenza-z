@@ -1,0 +1,74 @@
+# Release: quando si invia un tag vN.N.N (uguale a <Version> in Directory.Build.props) crea la pagina della release
+# con lo zip per Windows e l'archivio per Linux/Mac. Prima del tag lanciare i test sul PC: dotnet run --project test/Prove
+# Windows: UN solo inverenza-z.exe (con .NET dentro) + le .dll dei programmi nelle cartelle _linux (niente 13 .exe da 35 MB).
+# Linux/Mac: le stesse cartelle _linux + inverenza-z.sh.
+# Quando il repository sarà pubblico si può rimettere il job "prove" su ubuntu, windows e macos (needs: prove).
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  pacchetti:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Compila e prepara gli archivi
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = "${{ github.ref_name }}"; $v = $tag.TrimStart("v")
+          $props = [xml](Get-Content Directory.Build.props)
+          if ($props.Project.PropertyGroup.Version -ne $v) { throw "il tag $tag non corrisponde a <Version> $($props.Project.PropertyGroup.Version) in Directory.Build.props" }
+          $progetti = "chat:GgufChat","chat_quant:GgufChatQ","chat_gpu:GgufChatGPU","chat_quant_gpu:GgufChatQGPU",
+                      "chat_q35:GgufChat35","chat_q35_gpu:GgufChat35GPU","chat_qwen4:GgufChatQwen4","chat_qwen4_gpu:GgufChatQwen4GPU",
+                      "zip:GgufZip","compressione:GgufCompressione","server:GgufServer","web:GgufWeb",
+                      "lanciatore:inverenza-z"
+          $win = "pacchetti/win/inverenza-z"; $lin = "pacchetti/lin/inverenza-z"
+          foreach ($p in $progetti) {
+            $d, $n = $p.Split(":")
+            dotnet publish "$d/$n.csproj" -c Release -p:UseAppHost=false -p:DebugType=none -o "$lin/$d/${n}_linux" -nologo -v q
+            if ($LASTEXITCODE) { throw "errore: $n per Linux/Mac" }
+            if (Test-Path "$d/${n}_linux/avvia.sh") { Copy-Item "$d/${n}_linux/avvia.sh" "$lin/$d/${n}_linux/" }
+            New-Item -ItemType Directory "$win/$d" -Force | Out-Null
+            Copy-Item "$lin/$d/${n}_linux" "$win/$d/" -Recurse        # inverenza-z.exe carica i programmi dalle cartelle _linux
+          }
+          # l'eseguibile unico per Windows, nella cartella principale (lo usano anche i .bat di avvio)
+          dotnet publish lanciatore/inverenza-z.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o pacchetti/unico -nologo -v q
+          if ($LASTEXITCODE) { throw "errore: inverenza-z.exe" }
+          Copy-Item pacchetti/unico/inverenza-z.exe "$win/"
+          Copy-Item inverenza-z.sh, web.sh "$lin/"
+          Copy-Item web.bat "$win/"                                   # apre la pagina web (accanto a inverenza-z.exe)
+          foreach ($dst in $win, $lin) {
+            Copy-Item README.md, README.it.md, LICENSE, THIRD_PARTY_NOTICES.md, CHANGELOG.md $dst
+            Copy-Item docs "$dst/docs" -Recurse
+            New-Item -ItemType Directory "$dst/modelli" | Out-Null
+            Set-Content "$dst/modelli/METTI_QUI_I_MODELLI.txt" "Put the .gguf / .ggufz models here. - Metti qui i modelli .gguf / .ggufz."
+          }
+          Copy-Item avvio "$win/avvio" -Recurse
+          New-Item -ItemType Directory "$lin/dotnet_mac" | Out-Null; Copy-Item dotnet_mac/prepara.sh "$lin/dotnet_mac/"
+          Compress-Archive -Path "pacchetti/win/inverenza-z" -DestinationPath "inverenza-z-$v-windows-x64.zip"
+          tar -czf "inverenza-z-$v-linux-mac.tar.gz" -C pacchetti/lin inverenza-z
+          # note della release: la sezione della versione nel CHANGELOG
+          $righe = Get-Content CHANGELOG.md -Encoding utf8; $dentro = $false; $note = @()
+          foreach ($r in $righe) {
+            if ($r -like "## [[]$v]*") { $dentro = $true; continue }
+            if ($dentro -and $r -like "## *") { break }
+            if ($dentro -and $r -notlike "[[]*]: *") { $note += $r }
+          }
+          $note -join "`n" | Set-Content note.md -Encoding utf8
+          Get-ChildItem inverenza-z-* | Format-Table Name, Length
+      - name: Crea la release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart("v")
+          gh release create "${{ github.ref_name }}" "inverenza-z-$v-windows-x64.zip" "inverenza-z-$v-linux-mac.tar.gz" --title "inverenza-z $v" --notes-file note.md

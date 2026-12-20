@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 400" width="920" height="400" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="920" height="400" rx="10" fill="#ffffff"/>
+<text x="24" y="34" font-size="18" fill="#191919">Qwen3-4B: memoria dei pesi contro qualità (RTX 3060, wikitext 5.100 token)</text>
+<circle cx="28" cy="56" r="6" fill="#257de0"/><text x="40" y="61" font-size="13" fill="#444">senza perdita</text>
+<circle cx="150" cy="56" r="6" fill="#f47230"/><text x="162" y="61" font-size="13" fill="#444">quantizzato</text>
+<text x="70" y="88" font-size="14" fill="#191919">Parole diverse dall'originale (%) per GB di memoria</text>
+<line x1="70" x2="470" y1="350.0" y2="350.0" stroke="#e6e6e6"/><text x="62" y="354.0" font-size="12" fill="#666" text-anchor="end">0%</text>
+<line x1="70" x2="470" y1="300.0" y2="300.0" stroke="#e6e6e6"/><text x="62" y="304.0" font-size="12" fill="#666" text-anchor="end">2%</text>
+<line x1="70" x2="470" y1="250.0" y2="250.0" stroke="#e6e6e6"/><text x="62" y="254.0" font-size="12" fill="#666" text-anchor="end">4%</text>
+<line x1="70" x2="470" y1="200.0" y2="200.0" stroke="#e6e6e6"/><text x="62" y="204.0" font-size="12" fill="#666" text-anchor="end">6%</text>
+<line x1="70" x2="470" y1="150.0" y2="150.0" stroke="#e6e6e6"/><text x="62" y="154.0" font-size="12" fill="#666" text-anchor="end">8%</text>
+<line x1="70" x2="470" y1="100.0" y2="100.0" stroke="#e6e6e6"/><text x="62" y="104.0" font-size="12" fill="#666" text-anchor="end">10%</text>
+<text x="70.0" y="370" font-size="12" fill="#666" text-anchor="middle">0 GB</text>
+<text x="120.0" y="370" font-size="12" fill="#666" text-anchor="middle">1 GB</text>
+<text x="170.0" y="370" font-size="12" fill="#666" text-anchor="middle">2 GB</text>
+<text x="220.0" y="370" font-size="12" fill="#666" text-anchor="middle">3 GB</text>
+<text x="270.0" y="370" font-size="12" fill="#666" text-anchor="middle">4 GB</text>
+<text x="320.0" y="370" font-size="12" fill="#666" text-anchor="middle">5 GB</text>
+<text x="370.0" y="370" font-size="12" fill="#666" text-anchor="middle">6 GB</text>
+<text x="420.0" y="370" font-size="12" fill="#666" text-anchor="middle">7 GB</text>
+<text x="470.0" y="370" font-size="12" fill="#666" text-anchor="middle">8 GB</text>
+<line x1="70" x2="470" y1="350" y2="350" stroke="#999"/>
+<circle cx="445.0" cy="350.0" r="7" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<text x="456.0" y="338.0" font-size="13" fill="#191919">BF16 · 0%</text>
+<circle cx="332.0" cy="350.0" r="7" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<text x="343.0" y="338.0" font-size="13" fill="#191919">.ggufz · 0%</text>
+<circle cx="269.0" cy="323.5" r="7" fill="#f47230" stroke="#fff" stroke-width="2"/>
+<text x="280.0" y="327.5" font-size="13" fill="#191919">Q8_0 · 1,06%</text>
+<circle cx="223.5" cy="279.5" r="7" fill="#f47230" stroke="#fff" stroke-width="2"/>
+<text x="234.5" y="283.5" font-size="13" fill="#191919">Q6_K · 2,82%</text>
+<circle cx="186.0" cy="126.0" r="7" fill="#f47230" stroke="#fff" stroke-width="2"/>
+<text x="197.0" y="130.0" font-size="13" fill="#191919">Q4_K_M · 8,96%</text>
+<text x="530" y="88" font-size="14" fill="#191919">Perplessità in più rispetto al BF16</text>
+<text x="610" y="127" font-size="13" fill="#444" text-anchor="end">BF16 (7,5 GB)</text>
+<line x1="620" x2="620" y1="110" y2="134" stroke="#999"/>
+<text x="626.0" y="127" font-size="13" fill="#191919">0 (identico)</text>
+<text x="610" y="173" font-size="13" fill="#444" text-anchor="end">.ggufz (5,24 GB)</text>
+<line x1="620" x2="620" y1="156" y2="180" stroke="#999"/>
+<text x="626.0" y="173" font-size="13" fill="#191919">0 (identico)</text>
+<text x="610" y="219" font-size="13" fill="#444" text-anchor="end">Q8_0 (3,98 GB)</text>
+<line x1="620" x2="620" y1="202" y2="226" stroke="#999"/>
+<rect x="620" y="205" width="19.7" height="18" rx="4" fill="#f47230"/>
+<text x="645.7" y="219" font-size="13" fill="#191919">+0,41%</text>
+<text x="610" y="265" font-size="13" fill="#444" text-anchor="end">Q6_K (3,07 GB)</text>
+<line x1="620" x2="620" y1="248" y2="272" stroke="#999"/>
+<rect x="620" y="251" width="38.9" height="18" rx="4" fill="#f47230"/>
+<text x="664.9" y="265" font-size="13" fill="#191919">+0,81%</text>
+<text x="610" y="311" font-size="13" fill="#444" text-anchor="end">Q4_K_M (2,32 GB)</text>
+<line x1="620" x2="620" y1="294" y2="318" stroke="#999"/>
+<rect x="620" y="297" width="212.6" height="18" rx="4" fill="#f47230"/>
+<text x="838.6" y="311" font-size="13" fill="#191919">+4,43%</text>
+<text x="530" y="368" font-size="12" fill="#666">.ggufz = compresso senza perdita: stessi pesi del BF16, bit per bit.</text>
+</svg>

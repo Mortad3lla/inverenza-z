@@ -1,0 +1,38 @@
+# Compilati
+bin/
+obj/
+*_exe/
+# cartelle _linux: compilati esclusi, tenuti solo gli avvia.sh scritti a mano
+**/*_linux/*
+!**/*_linux/avvia.sh
+
+# Modelli (molto grandi, e non sono codice)
+modelli/
+*.gguf
+*.ggufz
+*.npy
+# eccezione: i modelli finti piccolissimi dei test automatici (meno di 1 MB l'uno)
+!test/dati/**/*.gguf
+
+# File di Visual Studio / sistema
+.vs/
+*.user
+*.suo
+Thumbs.db
+desktop.ini
+
+# Note personali (restano solo su questo PC)
+RIEPILOGO_SESSIONE.md
+LETTERA.md
+
+# Strumenti di lavoro locali (non su GitHub)
+strumenti/
+
+# .NET portatile per il Mac (archivio ufficiale Microsoft, si estrae da solo sul Mac): su GitHub solo prepara.sh
+dotnet_mac/*
+!dotnet_mac/prepara.sh
+
+# scorciatoie con un modello preciso: solo su questo PC
+/avvio/1 Chat - 4B compresso (ggufz).bat
+/avvio/2 Chat - 4B normale (BF16).bat
+/avvio/3 Chat - 0.6B quantizzato (Q4).bat

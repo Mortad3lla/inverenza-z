@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- inverenza-z: un solo eseguibile per tutti i programmi (sotto-comandi chat, server, web, zip, analisi).
+       Non contiene i motori: carica le .dll già compilate delle cartelle <Nome>_linux, come fa GgufServer. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>inverenza-z</AssemblyName>
+    <RootNamespace>Inverenza</RootNamespace>
+    <!-- come i motori su CPU e il server; per i programmi che vogliono un altro GC il lanciatore si riavvia da solo -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+    <!-- Assembly.Location si usa solo quando gira con "dotnet inverenza-z.dll" (Linux/Mac), mai nell'.exe unico -->
+    <NoWarn>$(NoWarn);IL3000</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\comune\Versione.cs" Link="Versione.cs" />
+    <Compile Include="..\comune\LettoreGguf.cs" Link="LettoreGguf.cs" />
+    <Compile Include="..\server\Gguf.cs" Link="Gguf.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\comune\contratto\InverenzaZ.Contratto.csproj" />
+  </ItemGroup>
+
+</Project>

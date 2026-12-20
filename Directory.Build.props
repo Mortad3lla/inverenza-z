@@ -1,0 +1,9 @@
+<Project>
+  <!-- Valido per tutti i progetti della cartella: numero di versione unico (lo stampa l opzione version). -->
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Product>inverenza-z</Product>
+    <Authors>mortadella</Authors>
+    <Copyright>MIT License</Copyright>
+  </PropertyGroup>
+</Project>

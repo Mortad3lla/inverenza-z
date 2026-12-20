@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Interfacce IMotore e IFabbricaMotore: libreria a parte usata dai motori, da GgufServer e da inverenza-z. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>InverenzaZ.Contratto</AssemblyName>
+    <RootNamespace>InverenzaZ</RootNamespace>
+  </PropertyGroup>
+
+</Project>

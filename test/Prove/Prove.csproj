@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Prove</AssemblyName>
+    <RootNamespace>Prove</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- logica del server provata direttamente (senza modello) -->
+    <Compile Include="..\..\server\Ripetizioni.cs" Link="Ripetizioni.cs" />
+  </ItemGroup>
+
+</Project>

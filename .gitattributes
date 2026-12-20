@@ -1,0 +1,7 @@
+* text=auto
+*.bat text eol=crlf
+*.sh text eol=lf
+*.gguf binary
+*.ggufz binary
+*.yml text eol=lf
+*.py text eol=lf

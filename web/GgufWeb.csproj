@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>GgufWeb</AssemblyName>
+    <RootNamespace>GgufWeb</RootNamespace>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- file uguali in più programmi: una sola copia in ..\comune -->
+    <Compile Include="..\comune\MemoriaMac.cs" Link="MemoriaMac.cs" />
+    <Compile Include="..\comune\Versione.cs" Link="Versione.cs" />
+    <Compile Include="..\comune\Opzioni.cs" Link="Opzioni.cs" />
+    <Compile Include="..\comune\LettoreGguf.cs" Link="LettoreGguf.cs" />
+  </ItemGroup>
+
+</Project>

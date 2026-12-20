@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>GgufZip</AssemblyName>
+    <RootNamespace>GgufZip</RootNamespace>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- file uguali in più programmi: una sola copia in ..\comune -->
+    <Compile Include="..\comune\Versione.cs" Link="Versione.cs" />
+    <Compile Include="..\comune\LettoreGguf.cs" Link="LettoreGguf.cs" />
+  </ItemGroup>
+
+</Project>

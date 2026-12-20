@@ -1,0 +1,30 @@
+# Test automatici: compila tutti i programmi e lancia test/Prove (Windows e Linux) a ogni push e pull request,
+# oppure a mano (pagina Actions → Prove → Run workflow). Sul PC: dotnet run --project test/Prove
+name: Prove
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prove:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Compila tutti i programmi
+        shell: bash
+        run: sh build.sh
+      - name: Test automatici
+        run: dotnet run --project test/Prove -c Release

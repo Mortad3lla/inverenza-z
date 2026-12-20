@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qwen3-4B: .ggufz contro quantizzati</title>
+<style>
+:root { color-scheme: light; --bg: #f7f7f5; --panel: #ffffff; --fg: #191919; --muted: #666666; --line: #e3e3e0; --grid: #ececea; --axis: #9a9a96;
+        --s0: #257de0; --s1: #f47230; --tip: #ffffff; }
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --bg: #121212; --panel: #191919; --fg: #efefef; --muted: #9c9c9c; --line: #2c2c2c; --grid: #262626; --axis: #5a5a5a;
+          --s0: #338ced; --s1: #e76624; --tip: #222222; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Segoe UI", Helvetica, Arial, sans-serif; }
+.pag { max-width: 1100px; margin: 0 auto; padding: 28px 20px 40px; display: flex; flex-direction: column; gap: 20px; }
+h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 30px; margin: 0; }
+.lead { margin: 0; font-size: 16px; line-height: 1.55; max-width: 62em; }
+.lead b { font-variant-numeric: tabular-nums; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+.card h2 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+.sub { margin: 0 0 12px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.leg { display: flex; gap: 18px; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.leg span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.griglia { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 20px; }
+.graf { position: relative; }
+.graf svg { display: block; width: 100%; overflow: visible; }
+svg text { font-size: 12px; fill: var(--muted); }
+svg text.lab { fill: var(--fg); font-size: 13px; }
+.tip { position: absolute; pointer-events: none; background: var(--tip); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,.18);
+       border-radius: 8px; padding: 6px 10px; font-size: 12px; white-space: nowrap; z-index: 2; }
+.tip div { color: var(--muted); }
+.tab-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th:nth-child(-n+2), td:nth-child(-n+2) { text-align: left; }
+th { color: var(--muted); font-weight: 600; }
+details { font-size: 13px; color: var(--muted); line-height: 1.55; }
+summary { cursor: pointer; color: var(--fg); }
+.piede { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="pag">
+  <h1>Qwen3-4B: quanto si perde con il .ggufz e con i quantizzati</h1>
+  <p class="lead" id="sintesi"></p>
+
+  <div class="card">
+    <h2>Meno memoria, più errori: solo i quantizzati pagano il risparmio</h2>
+    <p class="sub">Ogni punto è lo stesso modello in un formato diverso. In orizzontale la memoria dei pesi, in verticale quante volte su 100
+      sceglie una parola diversa dal BF16 originale (testo wikitext, 5.100 token, RTX 3060).</p>
+    <div class="leg"><span><i class="sw" style="background:var(--s0)"></i>senza perdita</span><span><i class="sw" style="background:var(--s1)"></i>quantizzato</span></div>
+    <div class="graf" id="dispersione" style="min-height:320px"></div>
+  </div>
+
+  <div class="leg"><span><i class="sw" style="background:var(--s0)"></i>senza perdita</span><span><i class="sw" style="background:var(--s1)"></i>quantizzato</span></div>
+  <div class="griglia">
+    <div class="card"><h2>Parole diverse dall'originale</h2><p class="sub">Su 100 parole, quante volte ne sceglie un'altra (meno è meglio).</p><div class="graf" id="b-dv"></div></div>
+    <div class="card"><h2>Perplessità in più</h2><p class="sub">Quanto è più "incerto" sul testo rispetto all'originale, in % (meno è meglio).</p><div class="graf" id="b-pp"></div></div>
+    <div class="card"><h2>Memoria dei pesi</h2><p class="sub">GB occupati dai pesi (VRAM sulla 3060; per il BF16 la dimensione del file).</p><div class="graf" id="b-gb"></div></div>
+  </div>
+
+  <div class="card">
+    <h2>Tutti i numeri</h2>
+    <div class="tab-wrap"><table>
+      <thead><tr><th>Formato</th><th>Tipo</th><th>GB</th><th>Perplessità</th><th>Perpl. in più (%)</th><th>KL</th>
+        <th>Stessa parola (%)</th><th>Parola diversa (%)</th><th>s/token 3060</th><th>s/token Mac M4</th></tr></thead>
+      <tbody id="righe"></tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h2>Velocità di scrittura: tutto sulla GPU contro il modo di prima</h2>
+    <p class="sub">Secondi per ogni parola scritta in chat (meno è meglio). "Prima" = <code>--misto</code>: norme, rope e somme sulla CPU,
+      con una copia tra CPU e GPU a ogni moltiplicazione.</p>
+    <div class="tab-wrap"><table>
+      <thead><tr><th>Modello</th><th>Macchina</th><th>Prima</th><th>Tutto sulla GPU</th><th>Tempo risparmiato</th></tr></thead>
+      <tbody>
+        <tr><td>Qwen3-4B Q4_K_M</td><td>RTX 3060</td><td>0,03</td><td><b>0,01</b></td><td>−67% (3 volte più veloce)</td></tr>
+        <tr><td>Qwen3-4B Q4_K_M</td><td>Mac mini M4</td><td>0,09</td><td><b>0,03</b></td><td>−67% (3 volte più veloce)</td></tr>
+        <tr><td>Qwen3-4B .ggufz</td><td>RTX 3060</td><td>0,05</td><td><b>0,04</b></td><td>−20%</td></tr>
+        <tr><td>Qwen3-8B .ggufz</td><td>Mac mini M4</td><td>0,25</td><td><b>0,17</b></td><td>−32%</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <details>
+    <summary>Cosa vogliono dire queste misure</summary>
+    <p><b>Stessa parola</b>: su ogni posizione del testo si guarda quale parola il modello mette al primo posto e si conta quante volte è la
+      stessa del BF16 originale. <b>Perplessità</b>: quanto il modello è sorpreso dal testo vero (più bassa è meglio); il BF16 fa 15,606.
+      <b>KL</b>: quanto le probabilità di tutte le parole si allontanano da quelle dell'originale (0 = identiche).</p>
+    <p>Il .ggufz è compresso senza perdita: i pesi decompressi sono identici bit per bit a quelli del BF16, per questo KL è 0 e la parola è
+      sempre la stessa (la perplessità differisce solo all'ultima cifra per l'ordine delle somme). I quantizzati arrotondano i pesi a 8, 6 o
+      circa 4,5 bit: più bit si tolgono, più il modello si allontana dall'originale. Velocità di scrittura misurata con il calcolo tutto sulla GPU:
+      sulla RTX 3060 per .ggufz e Q4_K_M, sul Mac mini M4 per Q4_K_M (sul Mac il Qwen3-8B .ggufz fa 0,17 s/token).
+      La qualità è la stessa su ogni macchina: i calcoli danno gli stessi risultati a meno di arrotondamenti.</p>
+    <p>Misure fatte con GgufChatQGPU e GgufChatGPU: <code>--confronta</code> su wikitext (20 pezzi da 512 token) contro il BF16, memoria
+      stampata all'avvio, velocità in chat.</p>
+  </details>
+  <p class="piede">inverenza-z · misure del 15/12/2026 · RTX 3060 12 GB e Mac mini M4 16 GB</p>
+</div>
+
+<script>
+const DATI = [{"modello": "BF16", "tipo": "senza perdita", "gb": 7.5, "ppl": 15.6058, "pp": 0, "kl": 0, "st": 100, "dv": 0, "sp": null, "spm": null}, {"modello": ".ggufz", "tipo": "senza perdita", "gb": 5.24, "ppl": 15.6059, "pp": 0, "kl": 0, "st": 100, "dv": 0, "sp": 0.04, "spm": null}, {"modello": "Q8_0", "tipo": "quantizzato", "gb": 3.98, "ppl": 15.6691, "pp": 0.41, "kl": 0.00065, "st": 98.94, "dv": 1.06, "sp": null, "spm": null}, {"modello": "Q6_K", "tipo": "quantizzato", "gb": 3.07, "ppl": 15.7323, "pp": 0.81, "kl": 0.005, "st": 97.18, "dv": 2.82, "sp": null, "spm": null}, {"modello": "Q4_K_M", "tipo": "quantizzato", "gb": 2.32, "ppl": 16.2973, "pp": 4.43, "kl": 0.0435, "st": 91.04, "dv": 8.96, "sp": 0.01, "spm": 0.03}];
+const NS = 'http://www.w3.org/2000/svg';
+const it = (v) => String(v).replace('.', ',');
+const colore = (r) => r.tipo === 'senza perdita' ? 'var(--s0)' : 'var(--s1)';
+const trova = (m) => DATI.find((r) => r.modello === m);
+
+function el(tag, attr, padre, testo) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attr) e.setAttribute(k, attr[k]);
+  if (testo !== undefined) e.textContent = testo;
+  if (padre) padre.appendChild(e);
+  return e;
+}
+
+// frase iniziale, costruita dai dati
+(() => {
+  const z = trova('.ggufz'), b = trova('BF16'), q = trova('Q4_K_M'), p = document.getElementById('sintesi');
+  const parti = ['Il ', ['.ggufz'], ' occupa ', [it(z.gb)], ' GB invece di ', [it(b.gb)], ' e sceglie la stessa parola dell\'originale nel ',
+    [it(z.st)], '% dei casi: non perde niente. Il ', ['Q4_K_M'], ' scende a ', [it(q.gb)], ' GB, ma cambia la parola scelta ', [it(q.dv)], ' volte su 100.'];
+  for (const x of parti) {
+    if (Array.isArray(x)) { const bb = document.createElement('b'); bb.textContent = x[0]; p.appendChild(bb); }
+    else p.appendChild(document.createTextNode(x));
+  }
+})();
+
+function tooltip(box) {
+  let t = box.querySelector('.tip');
+  if (!t) { t = document.createElement('div'); t.className = 'tip'; t.hidden = true; box.appendChild(t); }
+  return t;
+}
+function mostra(box, tip, r, ev) {
+  tip.replaceChildren();
+  const b = document.createElement('b'); b.textContent = r.modello + ' · ' + r.tipo; tip.appendChild(b);
+  [['Memoria', it(r.gb) + ' GB'], ['Parola diversa', it(r.dv) + '%'], ['Perplessità', it(r.ppl) + ' (+' + it(r.pp) + '%)'], ['KL', it(r.kl)],
+   ['Scrittura 3060', r.sp === null ? 'non misurato' : it(r.sp) + ' s/token'], ['Scrittura Mac M4', r.spm === null ? 'non misurato' : it(r.spm) + ' s/token']]
+    .forEach(([k, v]) => { const d = document.createElement('div'); d.textContent = k + ': ' + v; tip.appendChild(d); });
+  tip.hidden = false;
+  const bb = box.getBoundingClientRect();
+  let x = ev.clientX - bb.left + 12; const y = ev.clientY - bb.top + 12;
+  if (x + tip.offsetWidth > bb.width) x = Math.max(0, ev.clientX - bb.left - tip.offsetWidth - 12);
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+
+function dispersione() {
+  const box = document.getElementById('dispersione'); box.replaceChildren();
+  const W = box.clientWidth || 600, H = 320, m = { t: 16, r: 80, b: 40, l: 44 };
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img',
+    'aria-label': 'Memoria dei pesi contro percentuale di parole diverse dall\'originale' }, box);
+  const X = (v) => m.l + (W - m.l - m.r) * v / 8, Y = (v) => H - m.b - (H - m.t - m.b) * v / 10;
+  for (let t = 0; t <= 10; t += 2) {
+    el('line', { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), stroke: 'var(--grid)' }, svg);
+    el('text', { x: m.l - 8, y: Y(t) + 4, 'text-anchor': 'end' }, svg, t + '%');
+  }
+  const passo = W < 420 ? 2 : 1;
+  for (let g = 0; g <= 8; g += passo) el('text', { x: X(g), y: H - m.b + 20, 'text-anchor': 'middle' }, svg, g + ' GB');
+  el('line', { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: 'var(--axis)' }, svg);
+  const tip = tooltip(box);
+  for (const r of DATI) {
+    const g = el('g', { transform: `translate(${X(r.gb)},${Y(r.dv)})` }, svg);
+    el('circle', { r: 7, fill: colore(r), stroke: 'var(--panel)', 'stroke-width': 2 }, g);
+    el('text', { class: 'lab', x: 11, dy: r.dv === 0 ? '-0.9em' : '0.35em' }, g, r.modello);
+    const h = el('circle', { r: 18, fill: 'transparent' }, g);
+    h.addEventListener('pointermove', (ev) => mostra(box, tip, r, ev));
+    h.addEventListener('pointerleave', () => { tip.hidden = true; });
+  }
+}
+
+function barre(id, campo, fmt, max, etichetta) {
+  const box = document.getElementById(id); box.replaceChildren();
+  const W = box.clientWidth || 300, riga = 36, m = { l: 70, r: 80 }, H = riga * DATI.length + 8;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': etichetta }, box);
+  const X = (v) => m.l + (W - m.l - m.r) * v / max;
+  const tip = tooltip(box);
+  DATI.forEach((r, i) => {
+    const g = el('g', { transform: `translate(0,${4 + i * riga})` }, svg);
+    el('text', { x: m.l - 8, y: riga / 2, dy: '0.35em', 'text-anchor': 'end' }, g, r.modello);
+    const w = X(r[campo]) - m.l;
+    if (w > 0) el('rect', { x: m.l, y: riga / 2 - 9, width: w, height: 18, rx: 4, fill: colore(r) }, g);
+    el('line', { x1: m.l, x2: m.l, y1: riga / 2 - 11, y2: riga / 2 + 11, stroke: 'var(--axis)' }, g);
+    el('text', { class: 'lab', x: X(r[campo]) + 6, y: riga / 2, dy: '0.35em' }, g, r[campo] === 0 ? '0 (identico)' : fmt(r[campo]));
+    const h = el('rect', { x: 0, y: 0, width: W, height: riga, fill: 'transparent' }, g);
+    h.addEventListener('pointermove', (ev) => mostra(box, tip, r, ev));
+    h.addEventListener('pointerleave', () => { tip.hidden = true; });
+  });
+}
+
+function tabella() {
+  const tb = document.getElementById('righe'); tb.replaceChildren();
+  for (const r of DATI) {
+    const tr = document.createElement('tr');
+    [r.modello, r.tipo, it(r.gb), it(r.ppl), it(r.pp), it(r.kl), it(r.st), it(r.dv), r.sp === null ? 'non misurato' : it(r.sp), r.spm === null ? 'non misurato' : it(r.spm)]
+      .forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+    tb.appendChild(tr);
+  }
+}
+
+function disegna() {
+  dispersione();
+  barre('b-dv', 'dv', (v) => it(v) + '%', 10, 'Parole diverse dall\'originale per formato');
+  barre('b-pp', 'pp', (v) => '+' + it(v) + '%', 5, 'Perplessità in più per formato');
+  barre('b-gb', 'gb', (v) => it(v) + ' GB', 8, 'Memoria dei pesi per formato');
+}
+tabella(); disegna();
+let attesa; window.addEventListener('resize', () => { clearTimeout(attesa); attesa = setTimeout(disegna, 120); });
+</script>
+</body>
+</html>
